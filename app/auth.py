@@ -83,6 +83,10 @@ def _handle_login_failure(driver: webdriver.Chrome, original_exc: TimeoutExcepti
 def logout(driver: webdriver.Chrome) -> None:
     log.info("Logging out SiliconExpert …")
 
-    driver.find_element(By.XPATH, "//button[@id='fd3dd1f3-b1aa-468c-82d6-68a0eaa981df']").click()
-    driver.find_element(By.XPATH, "//span[@class='menu-value last-item']").click()
+    driver.find_element(By.XPATH, "//span[@class='header-dropdown-btn']").click()
+    wait = WebDriverWait(driver, 10)
+    logout_link = wait.until(EC.element_to_be_clickable((By.XPATH, "//span[@class='k-link k-menu-link last-item']")))
+    logout_link.click()
+
+    log.info("Logout successful.")
     

@@ -27,7 +27,6 @@ from excel import *
 from logger import log
 from schemas import ComplianceResult
 from scraper import lookup_part
-import time
 
 
 def run(args: argparse.Namespace) -> None:
@@ -80,8 +79,7 @@ def run(args: argparse.Namespace) -> None:
         log.exception(f"Unexpected pipeline crash: {e}")
         
     finally:
-        # logout(driver)
-        # time.sleep(10)
+        logout(driver)
         driver.quit()
 
     write_data(xlsx_path, results, parts)

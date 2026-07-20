@@ -25,7 +25,7 @@ SEARCHBOX_INPUT = (By.ID, "input-searchbox")
 
 _ROHS_SELECTORS = ["//p[@class='text rohs-version']"]
 
-_REACH_SELECTORS = ["//td[11]/span"]
+_REACH_SELECTORS = ["//tbody/tr[@role='row']/td[11]"]
 
 _COMPLIANCE_TAB_SELECTORS = [
     (By.XPATH,       "//a[contains(text(),'Compliance') or contains(text(),'compliance')]"),
