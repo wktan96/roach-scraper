@@ -23,17 +23,13 @@ from schemas import ComplianceResult
 
 SEARCHBOX_INPUT = (By.ID, "input-searchbox")
 
-_ROHS_SELECTORS = ["//p[@class='text rohs-version']"]
+# _ROHS_SELECTORS = ["//p[@class='text rohs-version']"]
+_ROHS_SELECTORS = ["//kendo-tilelayout-item-body/div[@class='card-body']//div[normalize-space()='RoHS Status']/following-sibling::div[1]"]
 
-_REACH_SELECTORS = ["//tbody/tr[@role='row']/td[11]"]
+# _REACH_SELECTORS = ["//tbody/tr[@role='row']/td[11]"]
+_REACH_SELECTORS = ["//kendo-tilelayout-item-body/div[@class='card-body']//div[normalize-space()='REACH(SVHC) Information']/following-sibling::div[1]"]
 
-_COMPLIANCE_TAB_SELECTORS = [
-    (By.XPATH,       "//a[contains(text(),'Compliance') or contains(text(),'compliance')]"),
-    (By.XPATH,       "//button[contains(text(),'Compliance') or contains(text(),'compliance')]"),
-    (By.XPATH,       "//li[contains(text(),'Compliance')]"),
-    (By.CSS_SELECTOR,"[class*='compliance-tab'], [data-tab*='compliance'], [href*='compliance']"),
-]
-
+_COMPLIANCE_TAB_SELECTOR = "//li[@role='tab'][.//h4[normalize-space(text())='Compliance']]"
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
@@ -54,6 +50,12 @@ def lookup_part(driver: webdriver.Chrome, mpn: str, delay: float = 2.0) -> Compl
     try:
         _search(driver, wait, mpn, delay)
 
+        # _open_result will open another tab, so need to save the handle of the original tab first
+        search_tab = driver.current_window_handle
+
+        _open_result(driver, wait, mpn, delay)
+        _open_compliance_tab(driver, mpn, delay)
+
         result.rohs  = _extract_compliance_value(driver, _ROHS_SELECTORS)
         result.reach = _extract_compliance_value(driver, _REACH_SELECTORS)
 
@@ -68,7 +70,10 @@ def lookup_part(driver: webdriver.Chrome, mpn: str, delay: float = 2.0) -> Compl
     except Exception as exc:
         result.error = str(exc)
         log.error(f"  [{mpn}] Unexpected error — {exc}", exc_info=True)
-
+    finally:
+        driver.close()
+        driver.switch_to.window(search_tab)
+        
     return result
 
 
@@ -77,6 +82,33 @@ def lookup_part(driver: webdriver.Chrome, mpn: str, delay: float = 2.0) -> Compl
 def _search(driver: webdriver.Chrome, wait: WebDriverWait, mpn: str, delay: float) -> None:
     driver.get(f"{SE_SEARCH_URL}?text={mpn}")
 
+def _open_result(driver: webdriver.Chrome, wait: WebDriverWait, mpn: str, delay: float) -> None:
+    try:
+        result = WebDriverWait(driver, PAGE_TIMEOUT).until(
+            EC.element_to_be_clickable((By.LINK_TEXT, mpn))
+        )
+        result.click()
+        time.sleep(delay)
+        wait.until(lambda d: d.execute_script("return document.readyState") == "complete")
+    except TimeoutException:
+        pass  # already on detail page
+ 
+ 
+def _open_compliance_tab(driver: webdriver.Chrome, mpn: str, delay: float) -> None:
+    
+    # A NEW tab will be opened after _open_result, so need to switch the driver to the NEW tab
+    if len(driver.window_handles) > 1:
+        driver.switch_to.window(driver.window_handles[-1])
+        print(f"Switched URL: {driver.current_url}")
+
+    try:
+        tab = WebDriverWait(driver, 6).until(EC.presence_of_element_located((By.XPATH, _COMPLIANCE_TAB_SELECTOR)))
+        tab.click()
+        log.debug(f"  [{mpn}] Clicked compliance tab.")
+        return
+    except (TimeoutException, NoSuchElementException):
+        pass
+    log.warning(f"  [{mpn}] Compliance tab not found — extracting from current page.")
 
 def _extract_compliance_value(driver: webdriver.Chrome, selectors: list[str]) -> str:
     """Try each selector in order; return the first meaningful text, or 'Not Found'."""

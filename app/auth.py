@@ -16,6 +16,7 @@ PASSWORD_INPUT = (By.ID, "pwd")
 SUBMIT_BUTTON = (By.ID, "submitBTN")
 SEARCHBOX_INPUT = (By.ID, "input-searchbox")
 GLOBAL_ERROR_BANNER = (By.ID, "Login_errow")
+LOGOUT_LINK = (By.XPATH, "//span[@class='k-link k-menu-link last-item']")
 
 
 class AuthenticationError(RuntimeError):
@@ -84,8 +85,7 @@ def logout(driver: webdriver.Chrome) -> None:
     log.info("Logging out SiliconExpert …")
 
     driver.find_element(By.XPATH, "//span[@class='header-dropdown-btn']").click()
-    wait = WebDriverWait(driver, 10)
-    logout_link = wait.until(EC.element_to_be_clickable((By.XPATH, "//span[@class='k-link k-menu-link last-item']")))
+    logout_link = WebDriverWait(driver, 10).until(EC.element_to_be_clickable(LOGOUT_LINK))
     logout_link.click()
 
     log.info("Logout successful.")
